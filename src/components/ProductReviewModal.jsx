@@ -4,60 +4,59 @@ import { addProductReview, markReviewHelpful } from "../features/reviews/reviews
 import { addToCart } from "../features/cart/cartSlice";
 import { generateSvg } from "../data/productsData";
 
+const RATING_OPTIONS = [
+  [5, "Excellent"],
+  [4, "Very Good"],
+  [3, "Average"],
+  [2, "Below Average"],
+  [1, "Poor"]
+];
+
+const stars = (n) => "★".repeat(n) + "☆".repeat(5 - n);
+
 export default function ProductReviewModal({ product, onClose }) {
   const dispatch = useDispatch();
   const user = useSelector((state) => state.auth.user);
   const reviews = useSelector((state) => state.reviews.byProductId[product?.id] || []);
 
-  const [starRating, setStarRating] = useState(5);
-  const [headline, setHeadline] = useState("");
-  const [comment, setComment] = useState("");
-  const [submittedMsg, setSubmittedMsg] = useState(false);
+  const [form, setForm] = useState({ rating: 5, headline: "", comment: "" });
+  const [submitted, setSubmitted] = useState(false);
 
   if (!product) return null;
 
   const fallbackSvg = generateSvg(product.fallbackType, product.brand, product.fallbackColor);
   const price = Number(product.price) || 0;
-  const rawMrp = Number(product.mrp) || 0;
-  const mrp = rawMrp > price ? rawMrp : price;
+  const mrp = Math.max(Number(product.mrp) || 0, price);
   const hasDiscount = mrp > price;
   const discountPct = hasDiscount ? Math.round(((mrp - price) / mrp) * 100) : 0;
 
-  const totalReviewsCount = reviews.length;
-  const avgRating =
-    totalReviewsCount > 0
-      ? (
-          (product.rating + reviews.reduce((sum, r) => sum + r.rating, 0)) /
-          (totalReviewsCount + 1)
-        ).toFixed(1)
-      : Number(product.rating || 4.8).toFixed(1);
+  const totalCount = reviews.length + 1;
+  const avgRating = (
+    (Number(product.rating || 4.8) + reviews.reduce((sum, r) => sum + r.rating, 0)) / totalCount
+  ).toFixed(1);
 
   const starCounts = [5, 4, 3, 2, 1].map((star) => {
-    const count =
-      reviews.filter((r) => r.rating === star).length +
-      (Math.round(product.rating) === star ? 1 : 0);
-    const pct = Math.round((count / (totalReviewsCount + 1)) * 100);
-    return { star, pct };
+    const count = reviews.filter((r) => r.rating === star).length + (Math.round(product.rating) === star ? 1 : 0);
+    return { star, pct: Math.round((count / totalCount) * 100) };
   });
 
   const handleReviewSubmit = async (e) => {
     e.preventDefault();
-    if (!headline.trim() || !comment.trim()) return;
+    if (!form.headline.trim() || !form.comment.trim()) return;
 
-    const reviewerName = user?.name || "Verified Cricketer";
-    const numericRating = Number(starRating);
+    const payload = {
+      productId: product.id,
+      userName: user?.name || "Verified Cricketer",
+      rating: Number(form.rating),
+      headline: form.headline.trim(),
+      comment: form.comment.trim()
+    };
 
     try {
       await fetch("http://localhost:8080/api/reviews", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          productId: product.id,
-          userName: reviewerName,
-          rating: numericRating,
-          headline: headline.trim(),
-          comment: comment.trim()
-        })
+        body: JSON.stringify(payload)
       });
     } catch (err) {
       console.warn("Review MySQL sync warning (saved locally):", err);
@@ -66,24 +65,13 @@ export default function ProductReviewModal({ product, onClose }) {
     dispatch(
       addProductReview({
         productId: product.id,
-        review: {
-          id: `rev_${Date.now()}`,
-          userName: reviewerName,
-          rating: numericRating,
-          headline: headline.trim(),
-          comment: comment.trim(),
-          verified: true,
-          helpful: 0,
-          date: "Just now"
-        }
+        review: { ...payload, id: `rev_${Date.now()}`, verified: true, helpful: 0, date: "Just now" }
       })
     );
 
-    setHeadline("");
-    setComment("");
-    setStarRating(5);
-    setSubmittedMsg(true);
-    setTimeout(() => setSubmittedMsg(false), 3000);
+    setForm({ rating: 5, headline: "", comment: "" });
+    setSubmitted(true);
+    setTimeout(() => setSubmitted(false), 3000);
   };
 
   return (
@@ -118,15 +106,12 @@ export default function ProductReviewModal({ product, onClose }) {
                 </div>
                 <h4 className="fw-bold mb-1">{product.name}</h4>
                 <p className="text-muted small mb-2">
-                  <i className="bi bi-check2-circle text-success me-1"></i>
-                  {product.spec}
+                  <i className="bi bi-check2-circle text-success me-1"></i>{product.spec}
                 </p>
                 <div className="mb-2">
-                  <span className="text-warning fw-bold fs-5">
-                    {"★".repeat(Math.round(avgRating))}{"☆".repeat(5 - Math.round(avgRating))}
-                  </span>{" "}
+                  <span className="text-warning fw-bold fs-5">{stars(Math.round(avgRating))}</span>{" "}
                   <span className="fw-bold">{avgRating} out of 5</span>{" "}
-                  <small className="text-muted">({totalReviewsCount + 1} global ratings)</small>
+                  <small className="text-muted">({totalCount} global ratings)</small>
                 </div>
 
                 <div className="mb-3">
@@ -145,19 +130,14 @@ export default function ProductReviewModal({ product, onClose }) {
                   </div>
                   {hasDiscount && (
                     <div className="text-muted small mt-1">
-                      <del>
-                        ₹{mrp.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                      </del>
+                      <del>₹{mrp.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</del>
                     </div>
                   )}
                 </div>
 
                 <button
                   className="btn btn-warning fw-bold px-4 py-2"
-                  onClick={() => {
-                    dispatch(addToCart(product));
-                    onClose();
-                  }}
+                  onClick={() => { dispatch(addToCart(product)); onClose(); }}
                 >
                   <i className="bi bi-cart-plus me-1"></i> Add to Cart
                 </button>
@@ -179,7 +159,7 @@ export default function ProductReviewModal({ product, onClose }) {
 
                 <hr />
                 <h6 className="fw-bold mb-2">Review this product</h6>
-                {submittedMsg && (
+                {submitted && (
                   <div className="alert alert-success py-1 px-2 small">
                     ✅ Thank you! Your review is saved to MySQL &amp; live.
                   </div>
@@ -189,14 +169,12 @@ export default function ProductReviewModal({ product, onClose }) {
                     <label className="form-label small fw-semibold mb-1">Overall Rating</label>
                     <select
                       className="form-select form-select-sm"
-                      value={starRating}
-                      onChange={(e) => setStarRating(e.target.value)}
+                      value={form.rating}
+                      onChange={(e) => setForm({ ...form, rating: e.target.value })}
                     >
-                      <option value="5">★★★★★ (5 - Excellent)</option>
-                      <option value="4">★★★★☆ (4 - Very Good)</option>
-                      <option value="3">★★★☆☆ (3 - Average)</option>
-                      <option value="2">★★☆☆☆ (2 - Below Average)</option>
-                      <option value="1">★☆☆☆☆ (1 - Poor)</option>
+                      {RATING_OPTIONS.map(([val, label]) => (
+                        <option key={val} value={val}>{stars(val)} ({val} - {label})</option>
+                      ))}
                     </select>
                   </div>
                   <div className="mb-2">
@@ -204,8 +182,8 @@ export default function ProductReviewModal({ product, onClose }) {
                       type="text"
                       className="form-control form-control-sm"
                       placeholder="Add a headline (e.g. Great willow punch!)"
-                      value={headline}
-                      onChange={(e) => setHeadline(e.target.value)}
+                      value={form.headline}
+                      onChange={(e) => setForm({ ...form, headline: e.target.value })}
                       required
                     />
                   </div>
@@ -214,8 +192,8 @@ export default function ProductReviewModal({ product, onClose }) {
                       className="form-control form-control-sm"
                       rows="2"
                       placeholder="Share your match or net practice feedback..."
-                      value={comment}
-                      onChange={(e) => setComment(e.target.value)}
+                      value={form.comment}
+                      onChange={(e) => setForm({ ...form, comment: e.target.value })}
                       required
                     ></textarea>
                   </div>
@@ -228,9 +206,7 @@ export default function ProductReviewModal({ product, onClose }) {
               <div className="col-md-7">
                 <h6 className="fw-bold mb-3">Top Reviews from India ({reviews.length})</h6>
                 {reviews.length === 0 ? (
-                  <p className="text-muted small">
-                    No written reviews yet. Be the first player to review this gear!
-                  </p>
+                  <p className="text-muted small">No written reviews yet. Be the first player to review this gear!</p>
                 ) : (
                   reviews.map((rev) => (
                     <div key={rev.id} className="border-bottom pb-3 mb-3">
@@ -238,15 +214,11 @@ export default function ProductReviewModal({ product, onClose }) {
                         <i className="bi bi-person-circle fs-5 text-secondary"></i>
                         <strong className="small">{rev.userName}</strong>
                         {rev.verified && (
-                          <span className="text-danger fw-bold" style={{ fontSize: "11px" }}>
-                            Verified Purchase
-                          </span>
+                          <span className="text-danger fw-bold" style={{ fontSize: "11px" }}>Verified Purchase</span>
                         )}
                       </div>
                       <div className="mb-1">
-                        <span className="text-warning small">
-                          {"★".repeat(rev.rating)}{"☆".repeat(5 - rev.rating)}
-                        </span>{" "}
+                        <span className="text-warning small">{stars(rev.rating)}</span>{" "}
                         <strong className="small">{rev.headline}</strong>
                       </div>
                       <small className="text-muted d-block mb-1">Reviewed on {rev.date}</small>
@@ -254,9 +226,7 @@ export default function ProductReviewModal({ product, onClose }) {
                       <button
                         className="btn btn-outline-secondary btn-sm py-0 px-2"
                         style={{ fontSize: "12px" }}
-                        onClick={() =>
-                          dispatch(markReviewHelpful({ productId: product.id, reviewId: rev.id }))
-                        }
+                        onClick={() => dispatch(markReviewHelpful({ productId: product.id, reviewId: rev.id }))}
                       >
                         Helpful ({rev.helpful})
                       </button>

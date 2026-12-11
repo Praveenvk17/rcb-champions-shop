@@ -1,32 +1,33 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
+
+const CATEGORIES = [
+  "Cricket Bats",
+  "Cricket Balls",
+  "Leg Guards",
+  "Batting Gloves",
+  "Cricket Nets & Ground",
+  "Tournament Kits"
+];
+
+const getInitialForm = (p) => ({
+  name: p?.name || "",
+  brand: p?.brand || "MRF",
+  category: p?.category || "Cricket Bats",
+  spec: p?.spec || "",
+  mrp: p?.mrp ? String(p.mrp) : String(p?.price || ""),
+  price: String(p?.price || ""),
+  rating: String(p?.rating || "4.8"),
+  img: p?.img || ""
+});
 
 export default function AdminProductModal({ productToEdit, onClose, onSave }) {
   const isEditMode = Boolean(productToEdit);
+  const [form, setForm] = useState(() => getInitialForm(productToEdit));
 
-  const [name, setName] = useState("");
-  const [brand, setBrand] = useState("MRF");
-  const [category, setCategory] = useState("Cricket Bats");
-  const [spec, setSpec] = useState("");
-  const [mrp, setMrp] = useState("");
-  const [price, setPrice] = useState("");
-  const [rating, setRating] = useState("4.8");
-  const [img, setImg] = useState("");
+  const setField = (key) => (e) => setForm((prev) => ({ ...prev, [key]: e.target.value }));
 
-  useEffect(() => {
-    if (productToEdit) {
-      setName(productToEdit.name || "");
-      setBrand(productToEdit.brand || "MRF");
-      setCategory(productToEdit.category || "Cricket Bats");
-      setSpec(productToEdit.spec || "");
-      setMrp(productToEdit.mrp ? String(productToEdit.mrp) : String(productToEdit.price || ""));
-      setPrice(String(productToEdit.price || ""));
-      setRating(String(productToEdit.rating || "4.8"));
-      setImg(productToEdit.img || "");
-    }
-  }, [productToEdit]);
-
-  const numericMrp = Number(mrp) || 0;
-  const numericPrice = Number(price) || 0;
+  const numericMrp = Number(form.mrp) || 0;
+  const numericPrice = Number(form.price) || 0;
   const discountPct =
     numericMrp > numericPrice && numericMrp > 0
       ? Math.round(((numericMrp - numericPrice) / numericMrp) * 100)
@@ -34,21 +35,19 @@ export default function AdminProductModal({ productToEdit, onClose, onSave }) {
 
   const handleSubmit = (e) => {
     e.preventDefault();
-    if (!name.trim() || !price) return;
+    if (!form.name.trim() || !form.price) return;
 
-    const finalPrice = Number(price);
-    const finalMrp = Number(mrp) > finalPrice ? Number(mrp) : finalPrice;
-
+    const finalPrice = Number(form.price);
     onSave({
       ...(productToEdit || {}),
-      name: name.trim(),
-      brand: brand.trim(),
-      category,
-      spec: spec.trim() || "Certified Pro Tournament Grade",
-      mrp: finalMrp,
+      name: form.name.trim(),
+      brand: form.brand.trim(),
+      category: form.category,
+      spec: form.spec.trim() || "Certified Pro Tournament Grade",
+      mrp: Number(form.mrp) > finalPrice ? Number(form.mrp) : finalPrice,
       price: finalPrice,
-      rating: Number(rating) || 4.8,
-      img: img.trim() || "/images/bat.jpg",
+      rating: Number(form.rating) || 4.8,
+      img: form.img.trim() || "/images/bat.jpg",
       fallbackType: productToEdit?.fallbackType || "bat",
       fallbackColor: productToEdit?.fallbackColor || "#d32f2f"
     });
@@ -70,92 +69,41 @@ export default function AdminProductModal({ productToEdit, onClose, onSave }) {
             <form onSubmit={handleSubmit}>
               <div className="mb-2">
                 <label className="form-label small fw-bold">Product Title</label>
-                <input
-                  type="text"
-                  className="form-control form-control-sm"
-                  placeholder="e.g. MRF Genius Limited Edition Bat"
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  required
-                />
+                <input type="text" className="form-control form-control-sm" placeholder="e.g. MRF Genius Limited Edition Bat" value={form.name} onChange={setField("name")} required />
               </div>
 
               <div className="row g-2 mb-2">
                 <div className="col-6">
                   <label className="form-label small fw-bold">Brand</label>
-                  <input
-                    type="text"
-                    className="form-control form-control-sm"
-                    placeholder="MRF, SS, SG..."
-                    value={brand}
-                    onChange={(e) => setBrand(e.target.value)}
-                    required
-                  />
+                  <input type="text" className="form-control form-control-sm" placeholder="MRF, SS, SG..." value={form.brand} onChange={setField("brand")} required />
                 </div>
                 <div className="col-6">
                   <label className="form-label small fw-bold">Category</label>
-                  <select
-                    className="form-select form-select-sm"
-                    value={category}
-                    onChange={(e) => setCategory(e.target.value)}
-                  >
-                    <option value="Cricket Bats">Cricket Bats</option>
-                    <option value="Cricket Balls">Cricket Balls</option>
-                    <option value="Leg Guards">Leg Guards</option>
-                    <option value="Batting Gloves">Batting Gloves</option>
-                    <option value="Cricket Nets & Ground">Cricket Nets &amp; Ground</option>
-                    <option value="Tournament Kits">Tournament Kits</option>
+                  <select className="form-select form-select-sm" value={form.category} onChange={setField("category")}>
+                    {CATEGORIES.map((cat) => (
+                      <option key={cat} value={cat}>{cat}</option>
+                    ))}
                   </select>
                 </div>
               </div>
 
               <div className="mb-2">
                 <label className="form-label small fw-bold">Technical Specification</label>
-                <input
-                  type="text"
-                  className="form-control form-control-sm"
-                  placeholder="e.g. Grade 1 English Willow • 1180g"
-                  value={spec}
-                  onChange={(e) => setSpec(e.target.value)}
-                  required
-                />
+                <input type="text" className="form-control form-control-sm" placeholder="e.g. Grade 1 English Willow • 1180g" value={form.spec} onChange={setField("spec")} required />
               </div>
 
               <div className="row g-2 mb-2">
                 <div className="col-4">
                   <label className="form-label small fw-bold">MRP (₹ Strike)</label>
-                  <input
-                    type="number"
-                    className="form-control form-control-sm"
-                    placeholder="444"
-                    min="1"
-                    value={mrp}
-                    onChange={(e) => setMrp(e.target.value)}
-                  />
+                  <input type="number" className="form-control form-control-sm" placeholder="444" min="1" value={form.mrp} onChange={setField("mrp")} />
                 </div>
                 <div className="col-4">
                   <label className="form-label small fw-bold">Offer Price (₹)</label>
-                  <input
-                    type="number"
-                    className="form-control form-control-sm"
-                    placeholder="399"
-                    min="1"
-                    value={price}
-                    onChange={(e) => setPrice(e.target.value)}
-                    required
-                  />
+                  <input type="number" className="form-control form-control-sm" placeholder="399" min="1" value={form.price} onChange={setField("price")} required />
                 </div>
                 <div className="col-4">
                   <label className="form-label small fw-bold">Rating</label>
-                  <input
-                    type="number"
-                    step="0.1"
-                    min="1"
-                    max="5"
-                    className="form-control form-control-sm"
-                    value={rating}
-                    onChange={(e) => setRating(e.target.value)}
-                  />
+                  <input type="number" step="0.1" min="1" max="5" className="form-control form-control-sm" value={form.rating} onChange={setField("rating")} />
                 </div>
               </div>
 
@@ -169,19 +117,11 @@ export default function AdminProductModal({ productToEdit, onClose, onSave }) {
 
               <div className="mb-3">
                 <label className="form-label small fw-bold">Image Path or URL</label>
-                <input
-                  type="text"
-                  className="form-control form-control-sm"
-                  placeholder="/images/bat.jpg or https://..."
-                  value={img}
-                  onChange={(e) => setImg(e.target.value)}
-                />
+                <input type="text" className="form-control form-control-sm" placeholder="/images/bat.jpg or https://..." value={form.img} onChange={setField("img")} />
               </div>
 
               <div className="d-flex justify-content-end gap-2">
-                <button type="button" className="btn btn-secondary btn-sm" onClick={onClose}>
-                  Cancel
-                </button>
+                <button type="button" className="btn btn-secondary btn-sm" onClick={onClose}>Cancel</button>
                 <button type="submit" className="btn btn-warning btn-sm fw-bold">
                   {isEditMode ? "Save Changes" : "Add to Store"}
                 </button>

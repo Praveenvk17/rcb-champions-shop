@@ -1,33 +1,29 @@
 import { createSlice, createSelector } from "@reduxjs/toolkit";
 
-const savedCart = JSON.parse(localStorage.getItem("rcbCartFinal")) || [];
+const loadCart = () => {
+  try {
+    return JSON.parse(localStorage.getItem("rcbCartFinal")) || [];
+  } catch {
+    return [];
+  }
+};
 
 const cartSlice = createSlice({
   name: "cart",
-  initialState: {
-    items: savedCart
-  },
+  initialState: { items: loadCart() },
   reducers: {
-    addToCart: (state, action) => {
-      const existing = state.items.find((i) => i.id === action.payload.id);
-      if (existing) {
-        existing.quantity += 1;
-      } else {
-        state.items.push({ ...action.payload, quantity: 1 });
-      }
+    addToCart: (state, { payload }) => {
+      const existing = state.items.find((i) => i.id === payload.id);
+      existing ? (existing.quantity += 1) : state.items.push({ ...payload, quantity: 1 });
     },
-    updateQuantity: (state, action) => {
-      const { id, change } = action.payload;
+    updateQuantity: (state, { payload: { id, change } }) => {
       const item = state.items.find((i) => i.id === id);
-      if (item) {
-        item.quantity += change;
-        if (item.quantity <= 0) {
-          state.items = state.items.filter((i) => i.id !== id);
-        }
-      }
+      if (!item) return;
+      item.quantity += change;
+      if (item.quantity <= 0) state.items = state.items.filter((i) => i.id !== id);
     },
-    removeFromCart: (state, action) => {
-      state.items = state.items.filter((i) => i.id !== action.payload);
+    removeFromCart: (state, { payload }) => {
+      state.items = state.items.filter((i) => i.id !== payload);
     },
     clearCart: (state) => {
       state.items = [];
@@ -37,13 +33,12 @@ const cartSlice = createSlice({
 
 export const { addToCart, updateQuantity, removeFromCart, clearCart } = cartSlice.actions;
 
-// Memoized Selectors (Reselect)
 export const selectCartItems = (state) => state.cart.items;
 export const selectCartTotalCount = createSelector([selectCartItems], (items) =>
-  items.reduce((sum, item) => sum + item.quantity, 0)
+  items.reduce((sum, i) => sum + i.quantity, 0)
 );
 export const selectCartTotalPrice = createSelector([selectCartItems], (items) =>
-  items.reduce((sum, item) => sum + item.price * item.quantity, 0)
+  items.reduce((sum, i) => sum + i.price * i.quantity, 0)
 );
 
 export default cartSlice.reducer;

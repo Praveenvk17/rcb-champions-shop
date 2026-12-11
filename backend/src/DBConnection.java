@@ -4,8 +4,8 @@ import java.sql.SQLException;
 
 public class DBConnection {
     private static final String URL = "jdbc:mysql://localhost:3306/rcb_champions_db?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC";
-    private static final String USER = "YOUR_USERNAME";//root
-    private static final String PASSWORD = "YOUR_MYSQL_PASSWORD";
+    private static final String USER = "root";//root
+    private static final String PASSWORD = "12345";
 
     static {
         try {
@@ -20,3 +20,8 @@ public class DBConnection {
         return DriverManager.getConnection(URL, USER, PASSWORD);
     }
 }
+
+// cd backend
+// taskkill /F /IM java.exe 2>$null
+// javac -cp ".;lib\mysql-connector-j-8.4.0.jar" -d out (Get-ChildItem src\*.java).FullName
+// java -cp "out;lib\mysql-connector-j-8.4.0.jar" RcbServer

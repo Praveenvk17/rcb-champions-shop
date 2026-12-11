@@ -1,82 +1,22 @@
-export const generateSvg = (type, brand, color = "#d32f2f") => {
-  const brandText = brand.toUpperCase();
-  let innerContent = "";
+export const generateSvg = (type, brand = "", color = "#d32f2f") => {
+  const b = brand.toUpperCase();
+  const label = (y, w = 50, h = 30, rx = 4, fs = 10, fill = color) =>
+    `<rect x="${100 - w / 2}" y="${y}" width="${w}" height="${h}" rx="${rx}" fill="${fill}"/><text x="100" y="${y + h / 2 + fs / 3}" font-size="${fs}" font-family="Arial,sans-serif" font-weight="bold" fill="#fff" text-anchor="middle">${b}</text>`;
 
-  switch (type) {
-    case "bat":
-      innerContent = `
-        <defs>
-          <linearGradient id="woodGrad" x1="0" y1="0" x2="1" y2="0">
-            <stop offset="0%" stop-color="#dfbb85"/>
-            <stop offset="20%" stop-color="#fae3be"/>
-            <stop offset="80%" stop-color="#edd2a4"/>
-            <stop offset="100%" stop-color="#cda16a"/>
-          </linearGradient>
-        </defs>
-        <rect x="92" y="10" width="16" height="70" rx="3" fill="#ffffff" stroke="#333" stroke-width="2"/>
-        <line x1="92" y1="25" x2="108" y2="25" stroke="#333" stroke-width="2"/>
-        <line x1="92" y1="40" x2="108" y2="40" stroke="#333" stroke-width="2"/>
-        <line x1="92" y1="55" x2="108" y2="55" stroke="#333" stroke-width="2"/>
-        <path d="M80,80 L120,80 L124,250 C124,265 110,270 100,270 C90,270 76,265 76,250 Z" fill="url(#woodGrad)" stroke="#664614" stroke-width="2"/>
-        <rect x="84" y="95" width="32" height="60" rx="4" fill="${color}"/>
-        <text x="100" y="132" font-size="11" font-family="Arial, sans-serif" font-weight="900" fill="#ffffff" text-anchor="middle">${brandText}</text>
-      `;
-      break;
-    case "ball": {
-      const ballColor = color === "white" ? "#f8f9fa" : color === "pink" ? "#e91e63" : "#b71c1c";
-      const seamColor = color === "white" ? "#111111" : "#ffffff";
-      innerContent = `
-        <circle cx="100" cy="140" r="50" fill="${ballColor}" stroke="#333" stroke-width="2"/>
-        <path d="M65,140 Q100,110 135,140" fill="none" stroke="${seamColor}" stroke-width="3" stroke-dasharray="4,2"/>
-        <path d="M65,140 Q100,170 135,140" fill="none" stroke="${seamColor}" stroke-width="3" stroke-dasharray="4,2"/>
-        <text x="100" y="144" font-size="9" font-family="Arial, sans-serif" font-weight="bold" fill="${color === "white" ? "#111" : "#fff"}" text-anchor="middle">${brandText}</text>
-      `;
-      break;
-    }
-    case "pad":
-      innerContent = `
-        <rect x="70" y="40" width="60" height="200" rx="15" fill="#f8f9fa" stroke="#adb5bd" stroke-width="2"/>
-        <line x1="90" y1="40" x2="90" y2="240" stroke="#ced4da" stroke-width="3"/>
-        <line x1="110" y1="40" x2="110" y2="240" stroke="#ced4da" stroke-width="3"/>
-        <rect x="75" y="70" width="50" height="30" rx="6" fill="${color}"/>
-        <text x="100" y="90" font-size="10" font-family="Arial, sans-serif" font-weight="bold" fill="#fff" text-anchor="middle">${brandText}</text>
-      `;
-      break;
-    case "glove":
-      innerContent = `
-        <rect x="75" y="60" width="50" height="75" rx="12" fill="#ffffff" stroke="#6c757d" stroke-width="2"/>
-        <rect x="80" y="135" width="40" height="40" rx="8" fill="#e9ecef" stroke="#6c757d" stroke-width="2"/>
-        <rect x="75" y="175" width="50" height="15" rx="4" fill="${color}"/>
-        <text x="100" y="186" font-size="9" font-family="Arial, sans-serif" font-weight="bold" fill="#fff" text-anchor="middle">${brandText}</text>
-      `;
-      break;
-    case "net":
-      innerContent = `
-        <rect x="35" y="50" width="130" height="160" fill="none" stroke="#212529" stroke-width="4"/>
-        <path d="M35,70 H165 M35,90 H165 M35,110 H165 M35,130 H165 M35,150 H165 M35,170 H165 M35,190 H165" stroke="#495057" stroke-width="1.5"/>
-        <path d="M55,50 V210 M75,50 V210 M95,50 V210 M115,50 V210 M135,50 V210 M155,50 V210" stroke="#495057" stroke-width="1.5"/>
-        <rect x="65" y="115" width="70" height="30" rx="4" fill="${color}"/>
-        <text x="100" y="134" font-size="10" font-family="Arial, sans-serif" font-weight="bold" fill="#fff" text-anchor="middle">${brandText}</text>
-      `;
-      break;
-    case "bag":
-      innerContent = `
-        <rect x="65" y="50" width="70" height="170" rx="14" fill="#212529" stroke="#343a40" stroke-width="2"/>
-        <rect x="75" y="70" width="50" height="80" rx="8" fill="${color}"/>
-        <circle cx="80" cy="225" r="8" fill="#111"/>
-        <circle cx="120" cy="225" r="8" fill="#111"/>
-        <text x="100" y="115" font-size="10" font-family="Arial, sans-serif" font-weight="bold" fill="#fff" text-anchor="middle">${brandText}</text>
-      `;
-      break;
-    default:
-      innerContent = `
-        <rect x="65" y="80" width="70" height="100" rx="8" fill="#e9ecef" stroke="#adb5bd" stroke-width="2"/>
-        <rect x="75" y="110" width="50" height="30" rx="4" fill="${color}"/>
-        <text x="100" y="129" font-size="10" font-family="Arial, sans-serif" font-weight="bold" fill="#fff" text-anchor="middle">${brandText}</text>
-      `;
-  }
+  const ballColor = color === "white" ? "#f8f9fa" : color === "pink" ? "#e91e63" : "#b71c1c";
+  const seamColor = color === "white" ? "#111" : "#fff";
 
-  const svgRaw = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 280" width="200" height="280">${innerContent}</svg>`;
+  const shapes = {
+    bat: `<defs><linearGradient id="wg" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#dfbb85"/><stop offset="20%" stop-color="#fae3be"/><stop offset="80%" stop-color="#edd2a4"/><stop offset="100%" stop-color="#cda16a"/></linearGradient></defs><rect x="92" y="10" width="16" height="70" rx="3" fill="#fff" stroke="#333" stroke-width="2"/><path d="M92,25 H108 M92,40 H108 M92,55 H108" stroke="#333" stroke-width="2"/><path d="M80,80 L120,80 L124,250 C124,265 110,270 100,270 C90,270 76,265 76,250 Z" fill="url(#wg)" stroke="#664614" stroke-width="2"/>${label(95, 32, 60, 4, 11)}`,
+    ball: `<circle cx="100" cy="140" r="50" fill="${ballColor}" stroke="#333" stroke-width="2"/><path d="M65,140 Q100,110 135,140 M65,140 Q100,170 135,140" fill="none" stroke="${seamColor}" stroke-width="3" stroke-dasharray="4,2"/><text x="100" y="144" font-size="9" font-family="Arial,sans-serif" font-weight="bold" fill="${seamColor}" text-anchor="middle">${b}</text>`,
+    pad: `<rect x="70" y="40" width="60" height="200" rx="15" fill="#f8f9fa" stroke="#adb5bd" stroke-width="2"/><path d="M90,40 V240 M110,40 V240" stroke="#ced4da" stroke-width="3"/>${label(70, 50, 30, 6, 10)}`,
+    glove: `<rect x="75" y="60" width="50" height="75" rx="12" fill="#fff" stroke="#6c757d" stroke-width="2"/><rect x="80" y="135" width="40" height="40" rx="8" fill="#e9ecef" stroke="#6c757d" stroke-width="2"/>${label(175, 50, 15, 4, 9)}`,
+    net: `<rect x="35" y="50" width="130" height="160" fill="none" stroke="#212529" stroke-width="4"/><path d="M35,70 H165 M35,90 H165 M35,110 H165 M35,130 H165 M35,150 H165 M35,170 H165 M35,190 H165 M55,50 V210 M75,50 V210 M95,50 V210 M115,50 V210 M135,50 V210 M155,50 V210" stroke="#495057" stroke-width="1.5"/>${label(115, 70, 30, 4, 10)}`,
+    bag: `<rect x="65" y="50" width="70" height="170" rx="14" fill="#212529" stroke="#343a40" stroke-width="2"/><circle cx="80" cy="225" r="8" fill="#111"/><circle cx="120" cy="225" r="8" fill="#111"/>${label(70, 50, 80, 8, 10)}`
+  };
+
+  const fallback = `<rect x="65" y="80" width="70" height="100" rx="8" fill="#e9ecef" stroke="#adb5bd" stroke-width="2"/>${label(110, 50, 30, 4, 10)}`;
+  const svgRaw = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 280" width="200" height="280">${shapes[type] || fallback}</svg>`;
   return `data:image/svg+xml;utf8,${encodeURIComponent(svgRaw)}`;
 };
 
